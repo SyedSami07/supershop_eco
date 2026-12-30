@@ -1,334 +1,285 @@
+
 <?php
+
 class Eloquent
 {
-	public $connection;
-	
-	public function __construct()
-	{
-		$this->connection = new PDO('mysql:host='.$GLOBALS['DBHOST'].';dbname='.$GLOBALS['DBNAME'].';charset=utf8', $GLOBALS['DBUSER'], $GLOBALS['DBPASS']);
-		$this->connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-		$this->connection->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
-	}
-	
-	// ---------- ---------- ---------- INSERT FUNCTION SET ---------- ---------- ---------- //
-	public function insertData($tableName, $columnValue)
-	{
-		try
-		{
-			$sql1 = "INSERT INTO `$tableName` SET ";
-			
-			foreach($columnValue AS $ca1Column => $ca1Value)
-			{
-				$ca1ColumnUpper = strtoupper($ca1Column);
-				@$sql2 .= "`$ca1Column`=:$ca1ColumnUpper, ";
-			}
-			$sql2 = rtrim(@$sql2, ", ");
-			
-			$preSQL = $sql1 . $sql2; //
-			$query = $this->connection->prepare($preSQL);
-			
-			foreach($columnValue AS $ca2Column => $ca2Value)
-			{
-				$ca2ColumnUpper = strtoupper($ca2Column);
-				$postSQL[$ca2ColumnUpper] = $ca2Value;
-			}
-			$query->execute($postSQL);
-			$dataAdded = $query->rowCount();
-			$lastInsertId = $this->connection->lastInsertId();
-			
-			return array("NO_OF_ROW_INSERTED"=>$dataAdded, "LAST_INSERT_ID"=>$lastInsertId);
-		}
-		catch(Exception $e) 
-		{
-			return 0;
-		}
-	}
-	
-	// ---------- ---------- ---------- UPDATE FUNCTION SET ---------- ---------- ---------- //
-	public function updateData($tableName, $columnValue, $whereValue = 0)
-	{
-		try
-		{
-			$sql1 = "UPDATE `$tableName` SET ";
-			
-			foreach($columnValue AS $ca1Column => $ca1Value)
-			{
-				$ca1ColumnUpper = strtoupper($ca1Column);
-				@$sql2 .= "`$ca1Column`=:$ca1ColumnUpper, ";
-			}
-			$sql2 = rtrim(@$sql2, ", ");
-			
-			if($whereValue == 0)
-			{
-				$preSQL = $sql1 . $sql2;
-			}
-			else
-			{
-				$sql3 = " WHERE ";
-				foreach($whereValue AS $wa1Column => $wa1Value)
-				{
-					$wa1ColumnUpper = strtoupper($wa1Column);
-					@$sql4 .= "`$wa1Column`=:$wa1ColumnUpper AND ";
-				}
-				$sql4 = trim($sql4); $sql4 = rtrim($sql4, "AND"); $sql4 = trim($sql4); // NIRU //
-				
-				$preSQL = $sql1 . $sql2 . $sql3 . $sql4;
-			}
-			
-			$query = $this->connection->prepare($preSQL);
-			
-			if($whereValue == 0)
-			{
-				foreach($columnValue AS $ca2Column => $ca2Value)
-				{
-					$ca2ColumnUpper = strtoupper($ca2Column);
-					$postSQL[$ca2ColumnUpper] = $ca2Value;
-				}
-			}
-			else
-			{
-				foreach($columnValue AS $ca2Column => $ca2Value)
-				{
-					$ca2ColumnUpper = strtoupper($ca2Column);
-					$postSQL[$ca2ColumnUpper] = $ca2Value;
-				}
-				
-				foreach($whereValue AS $wa2Column => $wa2Value)
-				{
-					$wa2WhereUpper = strtoupper($wa2Column);
-					$postSQL[$wa2WhereUpper] = $wa2Value;
-				}
-			}
-			$query->execute($postSQL);
-			$dataAdded = $query->rowCount();
-			
-			return $dataAdded;
-		}
-		catch(Exception $e) 
-		{
-			return 0;
-		}
-	}
-	
-	// ---------- ---------- ---------- DELETE FUNCTION SET ---------- ---------- ---------- //
-	public function deleteData($tableName, $whereValue = 0)
-	{
-		try
-		{
-			$sql1 = "DELETE FROM `$tableName`";
-			
-			if($whereValue != 0)
-			{
-				$sql2 = " WHERE ";
-				foreach($whereValue AS $wa1Column => $wa1Value)
-				{
-					$wa1ColumnUpper = strtoupper($wa1Column);
-					@$sql2 .= "`$wa1Column`=:$wa1ColumnUpper AND ";
-				}
-				$sql2 = trim($sql2); $sql2 = rtrim($sql2, "AND"); $sql2 = trim($sql2); // NIRU //
-				
-				$preSQL = $sql1 . $sql2;
-				
-				$query = $this->connection->prepare($preSQL);
-				
-				foreach($whereValue AS $wa2Column => $wa2Value)
-				{
-					$wa2WhereUpper = strtoupper($wa2Column);
-					$postSQL[$wa2WhereUpper] = $wa2Value;
-				}
-				
-				$query->execute($postSQL);
-			}
-			else
-			{
-				$preSQL = $sql1;
-				$query = $this->connection->prepare($preSQL);
-				$query->execute();
-			}
-			
-			$dataAdded = $query->rowCount();
-			
-			return $dataAdded;
-		}
-		catch(Exception $e) 
-		{
-			return 0;
-		}
-	}
-	
-	// ---------- ---------- ---------- SELECT FUNCTION SET ---------- ---------- ---------- //
-	public function selectData($columnName, $tableName, $whereValue = 0, $inColumn = 0, $inValue = 0, $formatBy = 0, $paginate = 0)
-	{
-		try
-		{
-			// -- SELECT FROM TABLE -- //
-			if($columnName == "*")
-			{
-				$sql1 = "SELECT ";
-				$sql2 = "*";
-			}
-			else
-			{
-				$sql1 = "SELECT ";
-				foreach($columnName AS $ca1Column => $ca1Value)
-				{
-					# $ca1ColumnUpper = strtoupper($ca1Value);
-					@$sql2 .= "`$ca1Value`, ";
-				}
-				$sql2 = rtrim(@$sql2, ", ");
-			}
-			$sql3 = " FROM `$tableName`";
-			// -- SELECT FROM TABLE -- //
-			
-			// -- FORMAT -- //
-			if(@$formatBy['GROUP'])
-				$sql6 = " GROUP BY `" . $formatBy['GROUP'] . "`";
-			else
-				$sql6 = "";
-			
-			if(@$formatBy['ASC'])
-				$sql7 = " ORDER BY `" . $formatBy['ASC'] . "` ASC";
-			else if(@$formatBy['DESC'])
-				$sql7 = " ORDER BY `" . $formatBy['DESC'] . "` DESC";
-			else
-				$sql7 = "";
-			// -- FORMAT -- //
-			
-			if($inValue != 0)
-			{
-				$sql4 = " WHERE `$inColumn` IN (";
-				#  ('ONE_VALUE', 'ANOTHER_VALUE');
-				foreach($inValue AS $in1Column => $in1Value)
-				{
-					@$sql5 .= "'$in1Value', ";
-				}
-				$sql5 = rtrim(@$sql5, ", ");
-				$sql5 = $sql5 . ")";
-			}
-			
-			// -- PAGINATION HANDLER -- //
-			if($paginate != 0)
-				$sql8 = " LIMIT " . $paginate['POINT'] . ", " . $paginate['LIMIT'];
-			else
-				$sql8 = "";
-			// -- PAGINATION HANDLER -- //
-			
-			// -- WHERE -- //
-			if($whereValue != 0)
-			{
-				$sql4 = " WHERE ";
-				
-				foreach($whereValue AS $wa1Column => $wa1Value)
-				{
-					@$sql5 .= $wa1Column . " = " . "'" . $wa1Value . "' AND ";
-				}
-				$sql5 = trim($sql5); $sql5 = rtrim($sql5, "AND"); $sql5 = trim($sql5); // NIRU //
-				
-				$preSQL = $sql1 . $sql2 . $sql3 . $sql4 . $sql5 . $sql6 . $sql7 . $sql8;
-			}
-			else
-			{
-				if($inValue != 0)
-				{
-					$preSQL = $sql1 . $sql2 . $sql3 . $sql4 . $sql5 . $sql6 . $sql7 . $sql8;
-				}
-				else
-				{
-					$preSQL = $sql1 . $sql2 . $sql3 . $sql6 . $sql7 . $sql8;
-				}
-			}
-			// -- WHERE -- //
-			
-			$query = $this->connection->prepare($preSQL);
-			$query->execute();
-			$dataSelected = $query->fetchAll(PDO::FETCH_ASSOC);
-			
-			return $dataSelected;
-		}
-		catch(Exception $e) 
-		{
-			return 0;
-		}
-	}
-	
-	// ---------- ---------- ---------- SELECT FUNCTION SET ---------- ---------- ---------- //
-	public function selectJoinData($columnName, $tableName, $joinType = "INNER", $onCondition, $whereValue = 0, $formatBy = 0, $paginate = 0)
-	{
-		try
-		{
-			// -- SELECT FROM TABLE -- //
-			if($columnName == "*")
-			{
-				$sql1 = "SELECT ";
-				$sql2 = "*";
-			}
-			else
-			{
-				$sql1 = "SELECT ";
-				foreach($columnName AS $ca1Column => $ca1Value)
-				{
-					@$sql2 .= "$ca1Value, ";
-				}
-				$sql2 = rtrim(@$sql2, ", ");
-			}
-			// -- SELECT FROM TABLE -- //
-			
-			// -- FROM -- //
-			$sql3 = " FROM `" . $tableName['MAIN'] . "`";
-			// -- FROM -- //
-			
-			// -- JOIN QUERY -- //
-			foreach($onCondition AS $on1Column => $on1Value)
-			{
-				@$sql4 .= " " . $joinType . " JOIN `" . $tableName[$on1Column] . "` ON " . $on1Value[0] . " = " . $on1Value[1];
-			}
-			// -- JOIN QUERY -- //
-			
-			// -- FORMAT -- //
-			if(@$formatBy['ASC'])
-				$sql7 = " ORDER BY " . $formatBy['ASC'] . " ASC";
-			else if(@$formatBy['DESC'])
-				$sql7 = " ORDER BY " . $formatBy['DESC'] . " DESC";
-			else
-				$sql7 = "";
-			// -- FORMAT -- //
-			
-			// -- WHERE -- //
-			if($whereValue != 0)
-			{
-				$sql5 = " WHERE ";
-			
-				foreach($whereValue AS $wa1Column => $wa1Value)
-				{
-					@$sql6 .= $wa1Column . " = " . "'" . $wa1Value . "' AND ";
-				}
-				$sql6 = trim($sql6); $sql6 = rtrim($sql6, "AND"); $sql6 = trim($sql6); // NIRU //
-				
-				$preSQL = $sql1 . $sql2 . $sql3 . $sql4 . $sql5 . $sql6 . $sql7;
-			}
-			else
-			{
-				$preSQL = $sql1 . $sql2 . $sql3 . $sql4 . $sql7;
-			}
-			// -- WHERE -- //
-			
-			// -- PAGINATION HANDLER -- //
-			if($paginate != 0)
-				$preSQL = $preSQL . " LIMIT " . $paginate['POINT'] . ", " . $paginate['LIMIT'];
-			// -- PAGINATION HANDLER -- //
-			
-			$query = $this->connection->prepare($preSQL);
-			$query->execute();
-			$dataSelected = $query->fetchAll(PDO::FETCH_ASSOC);
-			
-			return $dataSelected;
-		}
-		catch(Exception $e) 
-		{
-			return 0;
-		}
-	}
-	
+    private PDO $connection;
+
+    /**
+     * Database Connection
+     */
+    public function __construct()
+    {
+        $dsn = "mysql:host={$GLOBALS['DBHOST']};dbname={$GLOBALS['DBNAME']};charset=utf8mb4";
+
+        $this->connection = new PDO(
+            $dsn,
+            $GLOBALS['DBUSER'],
+            $GLOBALS['DBPASS'],
+            [
+                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_EMULATE_PREPARES   => false,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+            ]
+        );
+    }
+
+    /**
+     * Generate SET SQL and parameter bindings
+     */
+    private function buildSetQuery(array $data): array
+    {
+        $set = [];
+        $params = [];
+
+        foreach ($data as $column => $value) {
+            $placeholder = ':set_' . $column;
+
+            $set[] = "`{$column}` = {$placeholder}";
+            $params[$placeholder] = $value;
+        }
+
+        return [
+            'sql'    => implode(', ', $set),
+            'params' => $params
+        ];
+    }
+
+    /**
+     * Generate WHERE SQL and parameter bindings
+     */
+    private function buildWhereQuery(array $conditions): array
+    {
+        $where = [];
+        $params = [];
+
+        foreach ($conditions as $column => $value) {
+            $placeholder = ':where_' . $column;
+
+            $where[] = "`{$column}` = {$placeholder}";
+            $params[$placeholder] = $value;
+        }
+
+        return [
+            'sql'    => implode(' AND ', $where),
+            'params' => $params
+        ];
+    }
+
+    /**
+     * INSERT DATA
+     */
+    public function insertData($tableName, $columnValue)
+    {
+        try {
+            $set = $this->buildSetQuery($columnValue);
+
+            $sql = "INSERT INTO `{$tableName}` SET {$set['sql']}";
+
+            $query = $this->connection->prepare($sql);
+            $query->execute($set['params']);
+
+            return [
+                'NO_OF_ROW_INSERTED' => $query->rowCount(),
+                'LAST_INSERT_ID'     => $this->connection->lastInsertId()
+            ];
+
+        } catch (PDOException $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * UPDATE DATA
+     */
+    public function updateData($tableName, $columnValue, $whereValue = 0)
+    {
+        try {
+            if (empty($columnValue)) {
+                return 0;
+            }
+
+            $set = $this->buildSetQuery($columnValue);
+
+            $sql = "UPDATE `{$tableName}` SET {$set['sql']}";
+            $params = $set['params'];
+
+            if ($whereValue !== 0) {
+                $where = $this->buildWhereQuery($whereValue);
+
+                $sql .= " WHERE {$where['sql']}";
+                $params = array_merge($params, $where['params']);
+            }
+
+            $query = $this->connection->prepare($sql);
+            $query->execute($params);
+
+            return $query->rowCount();
+
+        } catch (PDOException $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * DELETE DATA
+     */
+    public function deleteData($tableName, $whereValue = 0)
+    {
+        try {
+            $sql = "DELETE FROM `{$tableName}`";
+            $params = [];
+
+            if ($whereValue !== 0) {
+                $where = $this->buildWhereQuery($whereValue);
+
+                $sql .= " WHERE {$where['sql']}";
+                $params = $where['params'];
+            }
+
+            $query = $this->connection->prepare($sql);
+            $query->execute($params);
+
+            return $query->rowCount();
+
+        } catch (PDOException $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * SELECT DATA
+     */
+    public function selectData(
+        $columnName,
+        $tableName,
+        $whereValue = 0,
+        $inColumn = 0,
+        $inValue = 0,
+        $formatBy = 0,
+        $paginate = 0
+    ) {
+        try {
+            $columns = ($columnName === '*')
+                ? '*'
+                : implode(', ', array_map(
+                    fn($column) => "`{$column}`",
+                    $columnName
+                ));
+
+            $sql = "SELECT {$columns} FROM `{$tableName}`";
+            $params = [];
+
+            // WHERE CONDITIONS
+            if ($whereValue !== 0 && !empty($whereValue)) {
+                $where = $this->buildWhereQuery($whereValue);
+
+                $sql .= " WHERE {$where['sql']}";
+                $params = $where['params'];
+            }
+
+            // IN CONDITIONS
+            elseif ($inValue !== 0 && !empty($inValue)) {
+                $placeholders = [];
+
+                foreach ($inValue as $index => $value) {
+                    $placeholder = ":in_{$index}";
+
+                    $placeholders[] = $placeholder;
+                    $params[$placeholder] = $value;
+                }
+
+                $sql .= " WHERE `{$inColumn}` IN (" .
+                    implode(', ', $placeholders) . ")";
+            }
+
+            // GROUP BY
+            if (!empty($formatBy['GROUP'])) {
+                $sql .= " GROUP BY `{$formatBy['GROUP']}`";
+            }
+
+            // ORDER BY
+            if (!empty($formatBy['ASC'])) {
+                $sql .= " ORDER BY `{$formatBy['ASC']}` ASC";
+            } elseif (!empty($formatBy['DESC'])) {
+                $sql .= " ORDER BY `{$formatBy['DESC']}` DESC";
+            }
+
+            // PAGINATION
+            if ($paginate !== 0) {
+                $sql .= " LIMIT " .
+                    (int) $paginate['POINT'] . ", " .
+                    (int) $paginate['LIMIT'];
+            }
+
+            $query = $this->connection->prepare($sql);
+            $query->execute($params);
+
+            return $query->fetchAll();
+
+        } catch (PDOException $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * SELECT JOIN DATA
+     */
+    public function selectJoinData(
+        $columnName,
+        $tableName,
+        $joinType = "INNER",
+        $onCondition = [],
+        $whereValue = 0,
+        $formatBy = 0,
+        $paginate = 0
+    ) {
+        try {
+            $columns = ($columnName === '*')
+                ? '*'
+                : implode(', ', $columnName);
+
+            $sql = "SELECT {$columns} FROM `{$tableName['MAIN']}`";
+
+            // JOIN TABLES
+            foreach ($onCondition as $key => $condition) {
+                $sql .= " {$joinType} JOIN `{$tableName[$key]}`";
+                $sql .= " ON {$condition[0]} = {$condition[1]}";
+            }
+
+            $params = [];
+
+            // WHERE CONDITIONS
+            if ($whereValue !== 0 && !empty($whereValue)) {
+                $where = $this->buildWhereQuery($whereValue);
+
+                $sql .= " WHERE {$where['sql']}";
+                $params = $where['params'];
+            }
+
+            // ORDER BY
+            if (!empty($formatBy['ASC'])) {
+                $sql .= " ORDER BY {$formatBy['ASC']} ASC";
+            } elseif (!empty($formatBy['DESC'])) {
+                $sql .= " ORDER BY {$formatBy['DESC']} DESC";
+            }
+
+            // PAGINATION
+            if ($paginate !== 0) {
+                $sql .= " LIMIT " .
+                    (int) $paginate['POINT'] . ", " .
+                    (int) $paginate['LIMIT'];
+            }
+
+            $query = $this->connection->prepare($sql);
+            $query->execute($params);
+
+            return $query->fetchAll();
+
+        } catch (PDOException $e) {
+            return 0;
+        }
+    }
 }
 
 ?>
