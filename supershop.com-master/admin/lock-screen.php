@@ -1,10 +1,9 @@
 <?php
-### INCLUDE VIEW CLASS
-include("app/Http/Controllers/View.php");
 
-## [O]bject Defined 
-$view = new View;
+require_once "app/Http/Controllers/View.php";
 
-## [M]ethod Execute | VIEW CLASS
+$view = new View();
+
 $view->loadContent("content", "lock-screen");
+
 ?>
