@@ -1,13 +1,18 @@
 <?php
-### INCLUDE VIEW CLASS
-include("app/Http/Controllers/View.php");
 
-## [O]bject Defined 
-$view = new View;
+require_once "app/Http/Controllers/View.php";
 
-## [M]ethod Execute | VIEW CLASS
-$view->loadContent("include", "session");
-$view->loadContent("include", "top");
-$view->loadContent("content", "list-product");
-$view->loadContent("include", "tail");
+$view = new View();
+
+$contents = [
+    ["include", "session"],
+    ["include", "top"],
+    ["content", "list-product"],
+    ["include", "tail"]
+];
+
+foreach ($contents as [$type, $file]) {
+    $view->loadContent($type, $file);
+}
+
 ?>
